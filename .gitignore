@@ -1,0 +1,5 @@
+*.zip
+.local-analysis/
+.antigravity-language-*/
+.agy-language-*.tmp
+node_modules/

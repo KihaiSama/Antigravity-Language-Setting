@@ -1,5 +1,6 @@
 @echo off
 rem Deep compatibility: Antigravity 2.31.2, Windows x64, Electron 44.9.1, CL 1019359392
+rem Other builds use compatibility mode and may show incomplete translations or errors.
 setlocal
 chcp 65001 >nul
 set "AGY_LANGUAGE_NODE=node.exe"

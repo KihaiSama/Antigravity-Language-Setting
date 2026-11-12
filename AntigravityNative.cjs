@@ -43,10 +43,21 @@ function readVersion(archive) {
   return pkg.version;
 }
 
-function localize(archive, patches, languageIndex) {
-  if (hash(archive) !== originalHash) throw new Error('桌面原始资源指纹校验失败。');
+function entryHashes(archive, names) {
+  const { files, data } = parse(archive);
+  return Object.fromEntries(names.map(name => [name, hash(readEntry(data, files.get(name)))]));
+}
+
+function localize(archive, patches, languageIndex, compatibleHashes) {
+  if (!compatibleHashes && hash(archive) !== originalHash) throw new Error('桌面原始资源指纹校验失败。');
   const { header, files, data } = parse(archive);
-  const knownFiles = new Map(Object.entries(patches));
+  const knownFiles = new Map(Object.entries(patches).filter(([name]) => {
+    if (!compatibleHashes) return true;
+    const entry = files.get(name);
+    return entry && compatibleHashes[name] === hash(readEntry(data, entry));
+  }));
+  if (knownFiles.size === 0) return null;
+  const patchedFiles = knownFiles.size;
   const order = [...files.entries()].sort((a, b) => Number(a[1].offset) - Number(b[1].offset));
   const payload = [];
   let originalOffset = 0;
@@ -97,7 +108,7 @@ function localize(archive, patches, languageIndex) {
   pickle.writeUInt32LE(innerPayload, 8);
   pickle.writeUInt32LE(json.length, 12);
   json.copy(pickle, 16);
-  return Buffer.concat([pickle, ...payload]);
+  return { archive: Buffer.concat([pickle, ...payload]), patchedFiles };
 }
 
-module.exports = { originalHash, readVersion, localize };
+module.exports = { originalHash, readVersion, entryHashes, localize };
